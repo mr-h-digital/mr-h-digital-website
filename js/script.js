@@ -73,117 +73,128 @@ function handleSubmit(e) {
 window.toggleMenu = toggleMenu;
 window.handleSubmit = handleSubmit;
 
-function setupHeroVideo() {
-  const video = document.getElementById('hero-video');
-  const toggle = document.getElementById('hero-video-toggle');
-  const status = document.getElementById('hero-video-status');
-  if (!video || !toggle || !status) return;
+function setupHeroScene() {
+  const hero = document.querySelector('.hero');
+  const canvas = document.getElementById('hero-canvas');
+  const toggle = document.getElementById('hero-motion-toggle');
+  const status = document.getElementById('hero-motion-status');
+  if (!hero || !canvas || !toggle || !status) return;
 
-  video.defaultPlaybackRate = 0.5;
+  // Without WebGL the theme-matched poster simply stays in place.
+  if (!(window.WebGLRenderingContext || window.WebGL2RenderingContext)) return;
+
   const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = window.matchMedia('(pointer: fine)');
   const connection = navigator.connection;
-  let userChoice = null;
-  const initialBounds = video.getBoundingClientRect();
+  const loadScene = window.loadHeroScene || (() => import('./hero-scene.js'));
+  const initialBounds = hero.getBoundingClientRect();
   let inView = initialBounds.bottom > 0 && initialBounds.top < window.innerHeight;
+  let userChoice = null;
   let failureMessage = '';
-  let playbackRequest = 0;
-  let selectedSource = '';
-  const mobile = window.matchMedia('(max-width: 900px)').matches;
+  let scene = null;
+  let loading = null;
+  let scrollFrame = 0;
 
-  function sourceForTheme() {
-    const light = document.documentElement.dataset.theme === 'light';
-    return light
-      ? (mobile ? video.dataset.lightMobileSrc : video.dataset.lightSrc)
-      : (mobile ? video.dataset.darkMobileSrc : video.dataset.darkSrc);
-  }
+  const theme = () => (document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
 
-  function playbackEnabled() {
+  function enabled() {
     return userChoice === null
       ? !motionPreference.matches && !(connection && connection.saveData)
       : userChoice;
   }
 
-  function shouldPlay() {
-    return playbackEnabled() && inView && !document.hidden;
+  function shouldRun() {
+    return enabled() && inView && !document.hidden;
   }
 
-  function showPlaybackFailure(message, error) {
+  function fail(message, error) {
     userChoice = false;
     failureMessage = message;
-    video.pause();
-    toggle.textContent = 'Retry background video';
-    status.textContent = message;
+    if (scene) scene.stop();
     console.warn(message, error);
+    update();
   }
 
-  function updatePlayback() {
-    const source = sourceForTheme();
-    if (source !== selectedSource) {
-      selectedSource = source;
-      playbackRequest += 1;
-      failureMessage = '';
-      video.pause();
-      video.classList.remove('is-ready');
-      if (video.hasAttribute('src')) {
-        video.removeAttribute('src');
-        video.load();
-      }
-    }
-    const enabled = playbackEnabled();
-    toggle.textContent = failureMessage
-      ? 'Retry background video'
-      : enabled ? 'Pause background video' : 'Play background video';
-    status.textContent = failureMessage || (userChoice === null && !enabled
-      ? 'Background video is off to respect your motion or data-saving preference.'
-      : '');
+  function heroProgress() {
+    const rect = hero.getBoundingClientRect();
+    return Math.min(1, Math.max(0, -rect.top / Math.max(1, rect.height)));
+  }
 
-    if (!shouldPlay()) {
-      playbackRequest += 1;
-      video.pause();
+  function ensureScene() {
+    if (scene || loading) return;
+    loading = Promise.resolve()
+      .then(loadScene)
+      .then((module) => {
+        scene = module.createHeroScene(canvas, { theme: theme() });
+        scene.setScroll(heroProgress());
+        hero.classList.add('has-3d');
+        loading = null;
+        update();
+      })
+      .catch((error) => {
+        loading = null;
+        scene = null;
+        fail('The 3D animation could not load. You can retry; all website content remains available.', error);
+      });
+  }
+
+  function update() {
+    const on = enabled();
+    toggle.textContent = failureMessage
+      ? 'Retry 3D animation'
+      : on ? 'Pause 3D animation' : 'Play 3D animation';
+    status.textContent = failureMessage || (userChoice === null && !on
+      ? '3D animation is off to respect your motion or data-saving preference.'
+      : '');
+    if (!shouldRun()) {
+      if (scene) scene.stop();
       return;
     }
-    if (!video.paused) return;
-    if (!video.getAttribute('src') || video.error) {
-      video.src = selectedSource;
-      video.load();
+    if (!scene) {
+      ensureScene();
+      return;
     }
-    const request = ++playbackRequest;
-    video.playbackRate = video.defaultPlaybackRate;
-    video.play().catch((error) => {
-      if (request !== playbackRequest || !shouldPlay()) return;
-      showPlaybackFailure('Background video could not play. You can retry; all website content remains available.', error);
-    });
+    scene.start();
   }
 
-  video.addEventListener('error', () => {
-    if (!video.getAttribute('src')) return;
-    video.classList.remove('is-ready');
-    showPlaybackFailure('Background video could not load. You can retry; all website content remains available.', video.error);
-  });
-  video.addEventListener('playing', () => video.classList.add('is-ready'));
-  new MutationObserver(updatePlayback).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   toggle.addEventListener('click', () => {
-    userChoice = !playbackEnabled();
+    userChoice = failureMessage ? true : !enabled();
     failureMessage = '';
-    updatePlayback();
+    update();
   });
   function preferenceChanged() {
     userChoice = null;
-    updatePlayback();
+    update();
   }
   motionPreference.addEventListener('change', preferenceChanged);
-  if (connection && connection.addEventListener) {
-    connection.addEventListener('change', preferenceChanged);
-  }
-  document.addEventListener('visibilitychange', updatePlayback);
+  if (connection && connection.addEventListener) connection.addEventListener('change', preferenceChanged);
+  document.addEventListener('visibilitychange', update);
+  new MutationObserver(() => { if (scene) { scene.setTheme(theme()); scene.renderStill(); } })
+    .observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([entry]) => {
       inView = entry.isIntersecting;
-      updatePlayback();
-    }).observe(video);
+      update();
+    }).observe(hero);
   }
+  window.addEventListener('scroll', () => {
+    if (!scene || !inView || scrollFrame) return;
+    scrollFrame = requestAnimationFrame(() => {
+      scrollFrame = 0;
+      scene.setScroll(heroProgress());
+    });
+  }, { passive: true });
+  window.addEventListener('resize', () => {
+    if (!scene) return;
+    scene.resize();
+    scene.renderStill();
+  });
+  hero.addEventListener('pointermove', (event) => {
+    if (!scene || !finePointer.matches) return;
+    scene.setPointer(event.clientX / window.innerWidth - 0.5, event.clientY / window.innerHeight - 0.5);
+  });
   toggle.hidden = false;
-  updatePlayback();
+  update();
 }
 
-setupHeroVideo();
+setupHeroScene();

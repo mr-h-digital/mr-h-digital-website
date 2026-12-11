@@ -1,0 +1,134 @@
+/* ── 3D & SCROLL MOTION ───────────────────────────────────────────
+   Loaded after theme.css. Everything that moves is keyed off
+   html.motion-3d, which js/motion.js only adds when the visitor has not
+   asked for reduced motion. Without it the page renders flat and complete. */
+
+/* ── Hero: live 3D scene ── */
+.hero.has-3d { background: radial-gradient(ellipse 70% 80% at 78% 45%, #1f2716 0%, #15181c 62%); }
+:root[data-theme="light"] .hero.has-3d { background: radial-gradient(ellipse 70% 80% at 78% 45%, #fbfdf2 0%, #eeefe8 62%); }
+.hero.has-3d .hero-overlay { background: linear-gradient(100deg, #15181c66 0%, transparent 55%); }
+:root[data-theme="light"] .hero.has-3d .hero-overlay { background: none; }
+@media (min-width: 1100px) {
+  .hero.has-3d .hero-content { max-width: min(60vw, 900px); }
+  .hero.has-3d .hero-title { font-size: clamp(48px, 5.2vw, 86px); }
+}
+@media (max-width: 900px) {
+  /* Leave room above the copy for the mark on phones. */
+  .hero.has-3d { padding-top: max(42vh, 300px); }
+}
+
+/* ── Scroll reveals (fallback: show anyway after 4s if script never runs) ── */
+.js-motion .fade-up:not(.visible) { opacity: 0; transform: translateY(24px); animation: reveal 0s 4s forwards; }
+.motion-3d .fade-up { transition: opacity .8s cubic-bezier(.2,.7,.2,1), transform .8s cubic-bezier(.2,.7,.2,1); }
+.motion-3d .services-grid.fade-up .service-card { transition: opacity .7s ease, transform .7s ease, background .25s; }
+.motion-3d .services-grid.fade-up:not(.visible) .service-card { opacity: 0; transform: translateY(40px) rotateX(-12deg); }
+.motion-3d .services-grid.fade-up .service-card:nth-child(2) { transition-delay: .06s; }
+.motion-3d .services-grid.fade-up .service-card:nth-child(3) { transition-delay: .12s; }
+.motion-3d .services-grid.fade-up .service-card:nth-child(4) { transition-delay: .18s; }
+.motion-3d .services-grid.fade-up .service-card:nth-child(5) { transition-delay: .24s; }
+.motion-3d .services-grid.fade-up .service-card:nth-child(6) { transition-delay: .3s; }
+
+/* ── Showroom: screens tilt up and settle as they scroll into place ──
+   --p runs 0 → 1 as the element travels up the viewport (set by motion.js). */
+.motion-3d .preview-composition > .browser-frame {
+  transform-origin: 50% 100%;
+  transform: perspective(1400px)
+    rotateX(calc((1 - var(--p, 1)) * 32deg))
+    rotateY(calc(-5deg + (1 - var(--p, 1)) * -10deg))
+    translateY(calc((1 - var(--p, 1)) * 60px))
+    scale(calc(.88 + var(--p, 1) * .12));
+  box-shadow: 0 calc(20px + (1 - var(--p, 1)) * 40px) calc(45px + (1 - var(--p, 1)) * 40px) #0005;
+}
+.motion-3d .preview-composition > .portal-peek {
+  transform: perspective(1200px)
+    translate3d(calc((1 - var(--p, 1)) * -55%), calc((1 - var(--p, 1)) * 40px), calc((1 - var(--p, 1)) * -200px))
+    rotateY(calc((1 - var(--p, 1)) * 25deg));
+  opacity: calc(.15 + var(--p, 1) * .85);
+}
+.motion-3d .ecosystem-panel .browser-frame {
+  transform-origin: 50% 100%;
+  transform: perspective(1400px) rotateX(calc((1 - var(--p, 1)) * 24deg)) scale(calc(.92 + var(--p, 1) * .08));
+}
+.motion-3d .audex-display { perspective: 1100px; }
+.motion-3d .audex-mini-phone {
+  transform: rotateY(calc((1 - var(--p, 1)) * -48deg)) rotateX(calc((1 - var(--p, 1)) * 12deg)) rotate(calc(-7deg * var(--p, 1)));
+}
+.motion-3d .audex-display-note { transform: translateX(calc((1 - var(--p, 1)) * 60px)) rotate(3deg); opacity: calc(var(--p, 1) * 1.4 - .3); }
+.motion-3d .audex-mini-phone .mini-check,
+.motion-3d .audex-mini-phone .mini-button { transition: opacity .4s ease, transform .4s ease; }
+.motion-3d .audex-display:not(.step-1) .mini-check:nth-child(3),
+.motion-3d .audex-display:not(.step-2) .mini-check:nth-child(4),
+.motion-3d .audex-display:not(.step-3) .mini-check:nth-child(5),
+.motion-3d .audex-display:not(.step-3) .mini-button { opacity: 0; transform: translateX(-14px); }
+.motion-3d .mini-progress { transform-origin: left; transform: scaleX(calc(.15 + var(--p, 1) * .85)); }
+
+/* ── Rock Mission: a real orbit ── */
+.ecosystem-orbit.orbit-3d { display: block; padding: 0; --r: clamp(130px, 17vw, 215px); height: calc(var(--r) * 1.3 + 130px); perspective: 1000px; transform-style: preserve-3d; --tilt: 64deg; }
+.ecosystem-orbit.orbit-3d::before { content: none; }
+.orbit-3d .orbit-plane {
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  transform-style: preserve-3d; transform: rotateX(var(--tilt));
+  animation: orbit-spin 48s linear infinite;
+}
+.orbit-3d .orbit-track {
+  position: absolute; left: calc(var(--r) * -1); top: calc(var(--r) * -1);
+  width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%;
+  border: 1px solid var(--site-line); box-shadow: 0 0 40px #22d2ce22, inset 0 0 40px #22d2ce14;
+}
+.orbit-3d .orbit-track + .orbit-track { transform: scale(.62); opacity: .5; border-style: dashed; }
+.orbit-3d .orbit-node {
+  position: absolute; left: 0; top: 0; transform-style: preserve-3d;
+  transform: rotateZ(calc(var(--i) * 72deg)) translateX(var(--r)) rotateZ(calc(var(--i) * -72deg));
+}
+.orbit-3d .orbit-node > a {
+  display: block; width: 116px; padding: 12px 8px; border-radius: 10px; text-align: center; text-decoration: none;
+  font-size: 10px; line-height: 1.35; color: var(--text);
+  background: var(--site-raised); border: 1px solid color-mix(in srgb, var(--node) 55%, transparent);
+  box-shadow: 0 10px 25px #0004, 0 0 0 0 var(--node);
+  transform: translate(-50%, -50%) rotateZ(0deg) rotateX(calc(var(--tilt) * -1));
+  animation: orbit-counter 48s linear infinite;
+  transition: box-shadow .25s, border-color .25s;
+}
+.orbit-3d .orbit-node > a::before { content: ""; display: block; width: 8px; height: 8px; margin: 0 auto 6px; border-radius: 50%; background: var(--node); box-shadow: 0 0 12px var(--node); }
+.orbit-3d .orbit-node > a small { display: block; font-family: 'Space Mono', monospace; font-size: 8px; letter-spacing: .08em; color: var(--muted); }
+.orbit-3d .orbit-node > a:hover, .orbit-3d .orbit-node > a:focus-visible, .orbit-3d .orbit-node > a.is-active {
+  border-color: var(--node); box-shadow: 0 10px 25px #0004, 0 0 0 3px color-mix(in srgb, var(--node) 35%, transparent);
+}
+.orbit-3d .orbit-node > a:focus-visible { outline: 2px solid var(--site-focus); outline-offset: 3px; }
+.orbit-3d .orbit-centre {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 112px; height: 112px; border-radius: 50%; display: grid; place-content: center; text-align: center;
+  font-size: 11px; line-height: 1.3; padding: 10px; z-index: 1;
+  box-shadow: 0 0 0 10px color-mix(in srgb, var(--site-accent-fill) 14%, transparent), 0 0 60px color-mix(in srgb, var(--site-accent-fill) 35%, transparent);
+}
+.orbit-3d:hover .orbit-plane, .orbit-3d:hover .orbit-node > a,
+.orbit-3d:focus-within .orbit-plane, .orbit-3d:focus-within .orbit-node > a { animation-play-state: paused; }
+@keyframes orbit-spin { from { transform: rotateX(var(--tilt)) rotateZ(0deg); } to { transform: rotateX(var(--tilt)) rotateZ(360deg); } }
+@keyframes orbit-counter { from { transform: translate(-50%, -50%) rotateZ(0deg) rotateX(calc(var(--tilt) * -1)); } to { transform: translate(-50%, -50%) rotateZ(-360deg) rotateX(calc(var(--tilt) * -1)); } }
+@media (max-width: 700px) {
+  .ecosystem-orbit.orbit-3d { --r: 112px; --tilt: 42deg; height: 340px; }
+  .orbit-3d .orbit-node > a { width: 84px; font-size: 9px; padding: 8px 5px; }
+  .orbit-3d .orbit-centre { width: 70px; height: 70px; font-size: 8px; padding: 6px; }
+}
+
+/* ── Services: tilt and glare that follow the cursor ── */
+.motion-3d .services-grid { perspective: 1200px; }
+.motion-3d .service-card.is-tilting {
+  transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) translateZ(0);
+  transition: transform .08s linear, background .25s; z-index: 1;
+}
+.motion-3d .service-card::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .3s;
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--lime) 22%, transparent), transparent 55%);
+}
+.motion-3d .service-card.is-tilting::after { opacity: 1; }
+.motion-3d .service-icon { transition: transform .3s ease; }
+.motion-3d .service-card.is-tilting .service-icon { transform: translateZ(30px) scale(1.08); }
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-3d .preview-composition > .browser-frame,
+  .motion-3d .preview-composition > .portal-peek,
+  .motion-3d .ecosystem-panel .browser-frame,
+  .motion-3d .audex-mini-phone { transform: none; opacity: 1; }
+  .js-motion .fade-up:not(.visible) { opacity: 1; transform: none; }
+}

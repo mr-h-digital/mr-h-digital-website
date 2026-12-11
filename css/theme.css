@@ -123,12 +123,12 @@ body > nav { gap: 20px; background: var(--site-nav); }
 .service-num { color: var(--muted); }
 .form-input::placeholder, .form-textarea::placeholder { color: var(--muted); opacity: 1; }
 .hero .hero-sub { color: var(--muted); }
-#hero-video-toggle { background: var(--site-surface); border-color: var(--site-line); }
-#hero-video-status { color: var(--text); }
+#hero-motion-toggle { background: var(--site-surface); border-color: var(--site-line); }
+#hero-motion-status { color: var(--text); }
 .hero { background: #15181c url("../media/hero-dark-hq-poster.webp") center / cover no-repeat; }
-.hero-video { opacity: 0; mix-blend-mode: normal; transition: opacity .6s ease; }
-.hero-video.is-ready { opacity: 1; }
-.hero-video-overlay { background: linear-gradient(110deg, #080d121a, transparent 65%); }
+.hero-canvas { opacity: 0; transition: opacity .9s ease; }
+.hero.has-3d .hero-canvas { opacity: 1; }
+.hero-overlay { background: linear-gradient(110deg, #080d121a, transparent 65%); }
 .hero-grid-bg, .hero-glow { display: none; }
 .hero-content {
   max-width: 1060px; padding: clamp(24px, 3vw, 44px);
@@ -137,10 +137,10 @@ body > nav { gap: 20px; background: var(--site-nav); }
 }
 .hero-title { font-size: clamp(48px, 6.2vw, 92px); max-width: 100%; }
 .hero-stats { margin-top: 40px; padding-top: 28px; }
-.hero-video-controls { align-self: flex-start; padding: 10px; border: 1px solid var(--site-line); border-radius: 10px; background: var(--site-nav); }
-#hero-video-status:empty { display: none; }
+.hero-motion-controls { align-self: flex-start; padding: 10px; border: 1px solid var(--site-line); border-radius: 10px; background: var(--site-nav); }
+#hero-motion-status:empty { display: none; }
 :root[data-theme="light"] .hero { background-image: url("../media/hero-light-hq-poster.webp"); background-color: #eeefe8; }
-:root[data-theme="light"] .hero-video-overlay { background: none; }
+:root[data-theme="light"] .hero-overlay { background: none; }
 :root[data-theme="light"] .hero-content { background: linear-gradient(135deg, #f7f7f2fa, #f7f7f2e6); border-color: #ffffffa6; box-shadow: 0 24px 70px #1720261f, inset 0 1px #fff; }
 :root[data-theme="light"] body::after { opacity: .015; }
 /* Illustrative products use explicit colours, independent of the site theme. */

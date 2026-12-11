@@ -10,7 +10,24 @@ if (ecosystem) {
       option.tabIndex = selected ? 0 : -1;
       document.getElementById(option.getAttribute('aria-controls')).hidden = !selected;
     }
+    markOrbit(tab);
   }
+  // Orbit nodes link to the project page; with the tabs available they switch the tab instead.
+  const orbitLinks = [...document.querySelectorAll('[data-eco-tab]')];
+  const markOrbit = (tab) => orbitLinks.forEach((link) => link.classList.toggle('is-active', link.dataset.ecoTab === tab.id));
+  orbitLinks.forEach((link) => {
+    link.addEventListener('click', (event) => {
+      const tab = document.getElementById(link.dataset.ecoTab);
+      if (!tab) return;
+      event.preventDefault();
+      activate(tab);
+      const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      ecosystem.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'nearest' });
+      tab.focus({ preventScroll: true });
+    });
+  });
+  const selected = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
+  if (selected) markOrbit(selected);
   tabs.forEach((tab, index) => {
     tab.addEventListener('click', () => activate(tab));
     tab.addEventListener('keydown', (event) => {
