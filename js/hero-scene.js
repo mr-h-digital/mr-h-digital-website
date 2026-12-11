@@ -1,27 +1,42 @@
 // Hero 3D scene: "brand to build".
-// A wireframe Mr. H mark is sketched in, becomes a solid glowing object, and
-// turns back into a blueprint as the visitor scrolls past the hero.
+// The Mr. H Digital logo (phone, H and </>), traced from
+// images/logo-mrh-digital.png into js/logo-shape.js, is sketched in as a
+// wireframe, becomes a solid object, and turns back into a blueprint as the
+// visitor scrolls past the hero.
 // Loaded on demand by setupHeroScene() in script.js; never loaded when motion
 // or data-saving preferences say no.
 import * as THREE from './vendor/three.module.min.js';
+import LOGO from './logo-shape.js';
 
 const PALETTE = {
   dark: { accent: 0xaadb1e, edge: 0xc9f05a, fog: 0x15181c, particles: 0xd7ee9a },
-  light: { accent: 0x5f8400, edge: 0x496500, fog: 0xeeefe8, particles: 0x496500 },
+  light: { accent: 0xa2d01b, edge: 0x496500, fog: 0xeeefe8, particles: 0x496500 },
 };
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const ease = (t) => 1 - Math.pow(1 - t, 3);
 
-function letterH() {
-  // Outline of an "H", 3 units wide and 4 tall, centred on the origin.
-  const pts = [[0, 0], [1, 0], [1, 1.6], [2, 1.6], [2, 0], [3, 0], [3, 4], [2, 4], [2, 2.4], [1, 2.4], [1, 4], [0, 4]];
-  const shape = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x - 1.5, y - 2)));
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.9, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.08, bevelSegments: 5, curveSegments: 4,
-  });
-  geo.translate(0, 0, -0.45);
-  return geo;
+const toShape = (outer, holes = []) => {
+  const shape = new THREE.Shape(outer.map(([x, y]) => new THREE.Vector2(x, y)));
+  holes.forEach((h) => shape.holes.push(new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y)))));
+  return shape;
+};
+
+// Phone body with the H, speaker slots and code panels recessed into it,
+// the < > glyphs standing proud of the panels, and a dark backplate so the
+// recesses read as engraved. The logo is 4 units tall, centred on the origin.
+const BODY_DEPTH = 0.5;
+function buildLogo() {
+  const bevel = { bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.035, bevelSegments: 3, curveSegments: 1 };
+  const bodyShapes = LOGO.filter((s) => s.level === 0).map((s) => toShape(s.outer, s.holes));
+  const glyphShapes = LOGO.filter((s) => s.level > 0).map((s) => toShape(s.outer));
+  const body = new THREE.ExtrudeGeometry(bodyShapes, { depth: BODY_DEPTH, ...bevel });
+  body.translate(0, 0, -BODY_DEPTH / 2);
+  const glyphs = new THREE.ExtrudeGeometry(glyphShapes, { depth: BODY_DEPTH * 0.7, ...bevel });
+  glyphs.translate(0, 0, -BODY_DEPTH / 2 + BODY_DEPTH * 0.45);
+  const plate = new THREE.ShapeGeometry(LOGO.filter((s) => s.level === 0).map((s) => toShape(s.outer)));
+  plate.translate(0, 0, -BODY_DEPTH * 0.2);
+  return { body, glyphs, plate };
 }
 
 export function createHeroScene(canvas, { theme = 'dark' } = {}) {
@@ -43,18 +58,24 @@ export function createHeroScene(canvas, { theme = 'dark' } = {}) {
   rim.position.set(-5, -2, -3);
   scene.add(rim);
 
-  // The mark: a solid body plus its wireframe "sketch"
+  // The logo: solid parts plus their wireframe "sketch"
   const group = new THREE.Group();
   scene.add(group);
-  const geo = letterH();
+  const logo = buildLogo();
   const solidMat = new THREE.MeshPhysicalMaterial({
-    color: PALETTE.dark.accent, metalness: 0.15, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.2,
+    color: PALETTE.dark.accent, metalness: 0.15, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.2,
     transparent: true, opacity: 0, emissive: PALETTE.dark.accent, emissiveIntensity: 0.08,
   });
-  const solid = new THREE.Mesh(geo, solidMat);
+  const plateMat = new THREE.MeshStandardMaterial({
+    color: 0x15181c, metalness: 0.4, roughness: 0.35, transparent: true, opacity: 0, side: THREE.DoubleSide,
+  });
+  const solid = new THREE.Group();
+  solid.add(new THREE.Mesh(logo.body, solidMat), new THREE.Mesh(logo.glyphs, solidMat), new THREE.Mesh(logo.plate, plateMat));
   group.add(solid);
   const edgeMat = new THREE.LineBasicMaterial({ color: PALETTE.dark.edge, transparent: true, opacity: 0 });
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), edgeMat);
+  const edges = new THREE.Group();
+  edges.add(new THREE.LineSegments(new THREE.EdgesGeometry(logo.body, 25), edgeMat),
+    new THREE.LineSegments(new THREE.EdgesGeometry(logo.glyphs, 25), edgeMat));
   edges.scale.setScalar(1.002);
   group.add(edges);
 
@@ -158,6 +179,7 @@ export function createHeroScene(canvas, { theme = 'dark' } = {}) {
     // Sketch first, then fill in; scrolling away returns it to a blueprint.
     const solidAmount = build * (1 - s);
     solidMat.opacity = solidAmount;
+    plateMat.opacity = solidAmount;
     solid.visible = solidAmount > 0.01;
     edgeMat.opacity = Math.min(1, ease(clamp01(intro * 2.2))) * (0.35 + 0.65 * (1 - solidAmount));
     ringMat.opacity = 0.45 * build * (1 - s * 0.6);
@@ -168,7 +190,7 @@ export function createHeroScene(canvas, { theme = 'dark' } = {}) {
       -s * 6,
     );
     group.scale.setScalar(layout.scale * (0.85 + 0.15 * build));
-    group.rotation.y = -0.6 + Math.sin(time * 0.00035) * 0.35 + (1 - build) * -1.2 + s * 2.4 + pointerX * 0.25;
+    group.rotation.y = -0.38 + Math.sin(time * 0.00035) * 0.3 + (1 - build) * -1.2 + s * 2.4 + pointerX * 0.25;
     group.rotation.x = 0.08 + pointerY * 0.15 + s * 0.5;
     ring.rotation.z = time * 0.00025;
     moons.forEach((m, i) => {
