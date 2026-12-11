@@ -12,8 +12,8 @@ test('a spot centred on screen has full weight; far spots have none', () => {
   assert.ok(mid > 0 && mid < 1);
 });
 test('the strongest spot leads', () => {
-  const out = L.compute({ ...base, spots: [{ pose: 'split', rect: rect(700) }, { pose: 'frame', rect: rect(320) }] });
-  assert.equal(out.primary.pose, 'frame');
+  const out = L.compute({ ...base, spots: [{ pose: 'split', rect: rect(700) }, { pose: 'ring', rect: rect(320) }] });
+  assert.equal(out.primary.pose, 'ring');
   assert.equal(out.primary.weight, 1);
 });
 test('with no spot nearby the logo docks on the rail at the scroll progress', () => {

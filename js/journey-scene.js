@@ -4,8 +4,8 @@
 // a fixed canvas behind the content and changes to match each section:
 //   hero     – sketched in, then solid, orbited by a ring
 //   (between sections it docks into the progress rail as a small marker)
-//   split    – splits into six pieces, one per service
-//   frame    – the pieces frame Lee's photo
+//   split    – turns three-quarters and pulls apart into its layers
+//              (backplate, phone body, < and >), like a build blueprint
 //   ring     – small again, with the ring facing you and three "plans" on it
 //   face     – rebuilt and turned to face you at "Let's build"
 // Where the logo goes is decided by js/journey-layout.js from the page layout;
@@ -25,8 +25,6 @@ const lerp = (a, b, t) => a + (b - a) * t;
 
 const LOGO_HEIGHT = 4; // the traced logo is 3 × 4 units, centred on the origin
 const RAIL_SIZE = 46;  // logo height in px when it's the rail marker
-const COLS = 2;
-const ROWS = 3;
 
 const toShape = (outer, holes = []) => {
   const shape = new THREE.Shape(outer.map(([x, y]) => new THREE.Vector2(x, y)));
@@ -41,40 +39,22 @@ const BODY_DEPTH = 0.5;
 function buildLogo() {
   const bevel = { bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.035, bevelSegments: 3, curveSegments: 1 };
   const bodyShapes = LOGO.filter((s) => s.level === 0).map((s) => toShape(s.outer, s.holes));
-  const glyphShapes = LOGO.filter((s) => s.level > 0).map((s) => toShape(s.outer));
   const body = new THREE.ExtrudeGeometry(bodyShapes, { depth: BODY_DEPTH, ...bevel });
   body.translate(0, 0, -BODY_DEPTH / 2);
-  const glyphs = new THREE.ExtrudeGeometry(glyphShapes, { depth: BODY_DEPTH * 0.7, ...bevel });
-  glyphs.translate(0, 0, -BODY_DEPTH / 2 + BODY_DEPTH * 0.45);
+  const glyphs = LOGO.filter((s) => s.level > 0).map((s) => {
+    const g = new THREE.ExtrudeGeometry([toShape(s.outer)], { depth: BODY_DEPTH * 0.7, ...bevel });
+    g.translate(0, 0, -BODY_DEPTH / 2 + BODY_DEPTH * 0.45);
+    return g;
+  });
   const plate = new THREE.ShapeGeometry(LOGO.filter((s) => s.level === 0).map((s) => toShape(s.outer)));
   plate.translate(0, 0, -BODY_DEPTH * 0.2);
-  return { body, glyphs, plate, bodyEdges: new THREE.EdgesGeometry(body, 25), glyphEdges: new THREE.EdgesGeometry(glyphs, 25) };
-}
-
-// The logo is cut into a 2 × 3 grid of tiles with clipping planes, so it can
-// come apart and go back together without any seams when whole.
-function tileBounds(i) {
-  const c = i % COLS;
-  const r = Math.floor(i / COLS);
-  const w = 3 / COLS;
-  const h = LOGO_HEIGHT / ROWS;
-  const x0 = -1.5 + c * w;
-  const y1 = 2 - r * h;
-  return { c, r, x0, x1: x0 + w, y0: y1 - h, y1, cx: x0 + w / 2, cy: y1 - h / 2 };
-}
-
-// Six services: the tiles line up 3 across and 2 down, like the service cards.
-function splitTarget(i) {
-  const col = i % 3;
-  const row = Math.floor(i / 3);
-  return { x: (col - 1) * 2.35, y: (0.5 - row) * 2.6, col };
+  return { body, glyphs, plate };
 }
 
 export function createJourneyScene(canvas, { theme = 'dark' } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.localClippingEnabled = true;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
@@ -89,42 +69,28 @@ export function createJourneyScene(canvas, { theme = 'dark' } = {}) {
   rim.position.set(-5, -2, -3);
   scene.add(rim);
 
-  // The logo, as six clipped tiles
+  // The logo, as whole parts that can separate into layers
   const logo = buildLogo();
   const root = new THREE.Group();
   scene.add(root);
-  const solidBase = new THREE.MeshPhysicalMaterial({
+  const solid = new THREE.MeshPhysicalMaterial({
     color: PALETTE.dark.accent, metalness: 0.15, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.2,
-    transparent: true, opacity: 0, emissive: PALETTE.dark.accent, emissiveIntensity: 0.08, side: THREE.DoubleSide,
+    transparent: true, opacity: 0, emissive: PALETTE.dark.accent, emissiveIntensity: 0.08,
   });
-  const plateBase = new THREE.MeshStandardMaterial({
+  const plateMat = new THREE.MeshStandardMaterial({
     color: PALETTE.dark.plate, metalness: 0.4, roughness: 0.35, transparent: true, opacity: 0, side: THREE.DoubleSide,
   });
-  const edgeBase = new THREE.LineBasicMaterial({ color: PALETTE.dark.edge, transparent: true, opacity: 0 });
-  const tiles = [];
-  for (let i = 0; i < COLS * ROWS; i += 1) {
-    const b = tileBounds(i);
-    const eps = 0.0005;
-    const local = [
-      new THREE.Plane(new THREE.Vector3(1, 0, 0), -(b.x0 - eps)),
-      new THREE.Plane(new THREE.Vector3(-1, 0, 0), b.x1 + eps),
-      new THREE.Plane(new THREE.Vector3(0, 1, 0), -(b.y0 - eps)),
-      new THREE.Plane(new THREE.Vector3(0, -1, 0), b.y1 + eps),
-    ];
-    const world = local.map((p) => p.clone());
-    const solid = solidBase.clone();
-    const plate = plateBase.clone();
-    const edge = edgeBase.clone();
-    [solid, plate, edge].forEach((m) => { m.clippingPlanes = world; });
-    const tile = new THREE.Group();     // moves and turns around the tile's own centre
-    const inner = new THREE.Group();    // holds the logo in its original coordinates
-    inner.position.set(-b.cx, -b.cy, 0);
-    inner.add(new THREE.Mesh(logo.body, solid), new THREE.Mesh(logo.glyphs, solid), new THREE.Mesh(logo.plate, plate),
-      new THREE.LineSegments(logo.bodyEdges, edge), new THREE.LineSegments(logo.glyphEdges, edge));
-    tile.add(inner);
-    root.add(tile);
-    tiles.push({ ...b, tile, inner, local, world, solid, plate, edge });
-  }
+  const edge = new THREE.LineBasicMaterial({ color: PALETTE.dark.edge, transparent: true, opacity: 0 });
+  const part = (geometry, material, withEdges = true) => {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(geometry, material));
+    if (withEdges) g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), edge));
+    root.add(g);
+    return g;
+  };
+  const plate = part(logo.plate, plateMat);
+  const body = part(logo.body, solid);
+  const glyphs = logo.glyphs.map((g) => part(g, solid));
 
   // Orbit ring with three "products" (later, three plans) travelling around the mark
   const ringMat = new THREE.MeshBasicMaterial({ color: PALETTE.dark.accent, transparent: true, opacity: 0 });
@@ -175,12 +141,10 @@ export function createJourneyScene(canvas, { theme = 'dark' } = {}) {
 
   function setTheme(name) {
     const p = PALETTE[name] || PALETTE.dark;
-    tiles.forEach((t) => {
-      t.solid.color.setHex(p.accent);
-      t.solid.emissive.setHex(p.accent);
-      t.plate.color.setHex(p.plate);
-      t.edge.color.setHex(p.edge);
-    });
+    solid.color.setHex(p.accent);
+    solid.emissive.setHex(p.accent);
+    plateMat.color.setHex(p.plate);
+    edge.color.setHex(p.edge);
     ringMat.color.setHex(p.accent);
     moons.forEach((m) => { m.material.color.setHex(p.accent); m.material.emissive.setHex(p.accent); });
     grid.material.color.setHex(p.accent);
@@ -206,7 +170,7 @@ export function createJourneyScene(canvas, { theme = 'dark' } = {}) {
     const r = primary.rect;
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
-    const base = { x: cx, y: cy, size: 160, rotY: 0, rotX: 0, ring: 0, ringFace: 0, split: 0, frame: 0, frameW: 2, frameH: 2, hero: 0 };
+    const base = { x: cx, y: cy, size: 160, rotY: 0, rotX: 0, ring: 0, ringFace: 0, split: 0, hero: 0 };
     switch (primary.pose) {
       case 'hero':
         return { ...base,
@@ -215,16 +179,10 @@ export function createJourneyScene(canvas, { theme = 'dark' } = {}) {
           rotX: 0.08 + pointerY * 0.15,
           x: cx + pointerX * 18, y: cy + Math.sin(time * 0.0009) * 8 + pointerY * 12,
           ring: 0.45, hero: 1 };
-      case 'split': {
-        const unit = Math.min(r.width / 6.8, r.height / 5.3);
-        return { ...base, size: unit * LOGO_HEIGHT, rotY: Math.sin(time * 0.0004) * 0.12, rotX: 0.05, split: 1 };
-      }
-      case 'frame': {
-        // Tiles sit on the photo's corners and sides, half on and half off.
-        const unit = r.height * 0.13;
-        return { ...base, size: unit * LOGO_HEIGHT, frame: 1,
-          frameW: Math.max(0.5, r.width / 2 / unit - 0.45), frameH: Math.max(0.5, r.height / 2 / unit - 0.5) };
-      }
+      case 'split':
+        // Three-quarter view so the layers read as depth, swaying gently.
+        return { ...base, size: Math.min(r.height * 0.8, r.width * 0.5, 260),
+          rotY: -0.55 + Math.sin(time * 0.0004) * 0.12, rotX: 0.22, split: 1 };
       case 'ring':
         return { ...base, size: Math.min(r.height * 0.42, r.width * 0.2, 130),
           rotY: time * 0.0005, ring: 0.6, ringFace: 1 };
@@ -249,13 +207,12 @@ export function createJourneyScene(canvas, { theme = 'dark' } = {}) {
     } else {
       rail = { x: width / 2, y: height / 2, size: 40, rotY: 0, rotX: 0, opacity: 0 };
     }
-    if (!pose) return { ...rail, ring: 0, ringFace: 0, split: 0, frame: 0, frameW: 2, frameH: 2, hero: 0 };
+    if (!pose) return { ...rail, ring: 0, ringFace: 0, split: 0, hero: 0 };
     return {
       x: lerp(rail.x, pose.x, w), y: lerp(rail.y, pose.y, w), size: lerp(rail.size, pose.size, w),
       rotY: lerp(rail.rotY, pose.rotY, w), rotX: lerp(rail.rotX, pose.rotX, w),
       opacity: lerp(rail.opacity, 1, w),
-      ring: pose.ring * w, ringFace: pose.ringFace * w, split: pose.split * w, frame: pose.frame * w,
-      frameW: pose.frameW, frameH: pose.frameH, hero: pose.hero * w,
+      ring: pose.ring * w, ringFace: pose.ringFace * w, split: pose.split * w, hero: pose.hero * w,
     };
   }
 
@@ -285,25 +242,16 @@ export function createJourneyScene(canvas, { theme = 'dark' } = {}) {
     const solidAmount = lerp(1, build, s.hero) * s.opacity;
     const edgeAmount = (s.hero > 0.01 ? Math.min(1, ease(clamp01(intro * 2.2))) * (0.35 + 0.65 * (1 - build)) : 0.3) * s.opacity;
 
-    tiles.forEach((t, i) => {
-      const st = splitTarget(i);
-      const fx = (t.c === 0 ? -1 : 1) * s.frameW;
-      const fy = (1 - t.r) * s.frameH;
-      const bob = Math.sin(time * 0.0012 + i * 1.7);
-      t.tile.position.set(
-        t.cx + (st.x - t.cx) * s.split + (fx - t.cx) * s.frame,
-        t.cy + (st.y - t.cy) * s.split + (fy - t.cy) * s.frame + bob * 0.08 * s.split,
-        (Math.cos(i * 2.1) * 0.6) * s.split,
-      );
-      t.tile.rotation.set(
-        Math.sin(time * 0.0008 + i * 2) * 0.12 * s.split,
-        (st.col - 1) * 0.45 * s.split + Math.sin(time * 0.001 + i) * 0.15 * s.split + (t.c === 0 ? 0.45 : -0.45) * s.frame,
-        (t.c === 0 ? 0.12 : -0.12) * s.frame,
-      );
-      t.solid.opacity = solidAmount;
-      t.plate.opacity = solidAmount;
-      t.edge.opacity = edgeAmount;
+    // Layers: backplate behind, body in the middle, < and > out in front.
+    const spread = s.split * (1 + Math.sin(time * 0.0011) * 0.12);
+    plate.position.set(0, 0, -1.25 * spread);
+    body.position.set(0, 0, 0);
+    glyphs.forEach((g, i) => {
+      g.position.set(0, 0.1 * spread, 1.15 * spread);
     });
+    solid.opacity = solidAmount;
+    plateMat.opacity = solidAmount;
+    edge.opacity = Math.max(edgeAmount, 0.75 * s.split * s.opacity);
 
     ringMat.opacity = s.ring * build;
     moons.forEach((m) => { m.material.opacity = Math.min(1, s.ring * 2) * build; m.visible = s.ring > 0.02; });
@@ -321,10 +269,6 @@ export function createJourneyScene(canvas, { theme = 'dark' } = {}) {
     particles.rotation.y = time * 0.00003 + journey.progress * 1.2;
     particles.position.y = journey.progress * 3;
 
-    root.updateMatrixWorld(true);
-    tiles.forEach((t) => {
-      t.world.forEach((plane, k) => plane.copy(t.local[k]).applyMatrix4(t.inner.matrixWorld));
-    });
     renderer.render(scene, camera);
   }
 
