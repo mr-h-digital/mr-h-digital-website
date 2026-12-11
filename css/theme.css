@@ -126,8 +126,8 @@ body > nav { gap: 20px; background: var(--site-nav); }
 #hero-motion-toggle { background: var(--site-surface); border-color: var(--site-line); }
 #hero-motion-status { color: var(--text); }
 .hero { background: #15181c url("../media/hero-dark-hq-poster.webp") center / cover no-repeat; }
-.hero-canvas { opacity: 0; transition: opacity .9s ease; }
-.hero.has-3d .hero-canvas { opacity: 1; }
+.journey-canvas { opacity: 0; transition: opacity .9s ease; }
+.has-journey .journey-canvas { opacity: 1; }
 .hero-overlay { background: linear-gradient(110deg, #080d121a, transparent 65%); }
 .hero-grid-bg, .hero-glow { display: none; }
 .hero-content {
