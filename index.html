@@ -24,6 +24,8 @@
   <link rel="stylesheet" href="css/styles.css" />
   <link rel="stylesheet" href="css/work.css" />
   <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/motion.css" />
+  <script>document.documentElement.classList.add('js-motion');</script>
   <script src="js/theme.js"></script>
   <script src="js/work.js" defer></script>
 </head>
@@ -66,10 +68,8 @@
 
 <!-- HERO -->
 <section class="hero">
-  <video id="hero-video" class="hero-video" muted loop playsinline preload="none" disablepictureinpicture aria-hidden="true" tabindex="-1"
-    data-dark-src="media/hero-dark-hq.mp4" data-dark-mobile-src="media/hero-dark-mobile-hq.mp4"
-    data-light-src="media/hero-light-hq.mp4" data-light-mobile-src="media/hero-light-mobile-hq.mp4"></video>
-  <div class="hero-video-overlay" aria-hidden="true"></div>
+  <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
+  <div class="hero-overlay" aria-hidden="true"></div>
   <div class="hero-grid-bg"></div>
   <div class="hero-glow"></div>
   <div class="hero-content">
@@ -108,9 +108,9 @@
       </div>
     </div>
   </div>
-  <div class="hero-video-controls">
-    <button type="button" id="hero-video-toggle" aria-controls="hero-video" hidden>Play background video</button>
-    <p id="hero-video-status" role="status"></p>
+  <div class="hero-motion-controls">
+    <button type="button" id="hero-motion-toggle" aria-controls="hero-canvas" hidden>Play 3D animation</button>
+    <p id="hero-motion-status" role="status"></p>
   </div>
 </section>
 
@@ -138,7 +138,7 @@
     </article>
     <article class="flagship rock-feature" id="rock-showcase">
       <div class="flagship-top"><span class="project-index">02 <b>ROCK MISSION</b></span><div class="project-category"><span>Brand family</span><span>5 digital experiences</span></div></div>
-      <div class="ecosystem-intro"><div><p class="work-kicker">ONE MISSION. MULTIPLE WAYS TO MAKE IT MATTER.</p><h3>Not just a website.<br>A connected world.</h3><p>A ministry presence. A faith apparel store. A children's experience. A discipleship platform. An accounting tool. Distinct identities and purposes, brought together around Rock Mission.</p><span class="brand-credit">Branding, design &amp; development across the ecosystem</span></div><div class="ecosystem-orbit" aria-label="Rock Mission ecosystem: ministry website, Kingdom Drip, Rockidz, The Armory and Rock Ledger"><span>Kingdom Drip<br>COMMERCE</span><span class="orbit-centre">Rock Mission<br>THE MISSION</span><span>Rockidz<br>KIDS</span><span>The Armory<br>DISCIPLESHIP</span><span>Ministry website<br>DISCOVERY</span><span>Rock Ledger<br>OPERATIONS</span></div></div>
+      <div class="ecosystem-intro"><div><p class="work-kicker">ONE MISSION. MULTIPLE WAYS TO MAKE IT MATTER.</p><h3>Not just a website.<br>A connected world.</h3><p>A ministry presence. A faith apparel store. A children's experience. A discipleship platform. An accounting tool. Distinct identities and purposes, brought together around Rock Mission.</p><span class="brand-credit">Branding, design &amp; development across the ecosystem</span></div><div class="ecosystem-orbit orbit-3d" role="group" aria-label="Rock Mission ecosystem: ministry website, Kingdom Drip, Rockidz, The Armory and Rock Ledger"><span class="orbit-centre">Rock Mission<br>THE MISSION</span><div class="orbit-plane"><span class="orbit-track" aria-hidden="true"></span><span class="orbit-track" aria-hidden="true"></span><div class="orbit-node" style="--i:0;--node:#04d1d0"><a href="work/rock-mission/#ministry" data-eco-tab="eco-tab-mission">Ministry website<small>DISCOVERY</small></a></div><div class="orbit-node" style="--i:1;--node:#ed1b89"><a href="work/rock-mission/#kingdom-drip" data-eco-tab="eco-tab-shop">Kingdom Drip<small>COMMERCE</small></a></div><div class="orbit-node" style="--i:2;--node:#ffc52c"><a href="work/rock-mission/#rockidz" data-eco-tab="eco-tab-kids">Rockidz<small>KIDS</small></a></div><div class="orbit-node" style="--i:3;--node:#a77cff"><a href="work/rock-mission/#armory" data-eco-tab="eco-tab-learn">The Armory<small>DISCIPLESHIP</small></a></div><div class="orbit-node" style="--i:4;--node:#3fbf9a"><a href="work/rock-mission/#ledger" data-eco-tab="eco-tab-ledger">Rock Ledger<small>OPERATIONS</small></a></div></div></div></div>
       <div class="ecosystem-explorer" data-ecosystem>
         <div class="ecosystem-tabs" role="tablist" aria-label="Explore the Rock Mission products" hidden>
           <button type="button" role="tab" id="eco-tab-mission" aria-controls="eco-mission" aria-selected="true">The website</button>
@@ -400,6 +400,7 @@
 </footer>
 
 <script src="js/script.js"></script>
+<script src="js/motion.js" defer></script>
 <!-- LocalBusiness Structured Data -->
 <script type="application/ld+json">
 {
