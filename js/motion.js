@@ -1,13 +1,14 @@
 // Scroll and pointer motion for the homepage (no dependencies).
 // - Real scroll reveals for .fade-up
 // - Scroll-linked 3D for the showroom screens (writes --p, 0 → 1)
-// - Cursor tilt on service cards, stat count-up, scroll-velocity marquee
+// - Stat count-up
+// The 3D logo journey (script.js) is the page's one moving centrepiece, so the
+// effects here stay inside the content and out of its way.
 // Everything here is skipped when the visitor prefers reduced motion,
 // except reveals, which then show immediately.
 (function () {
   const root = document.documentElement;
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
   const clamp01 = (v) => Math.min(1, Math.max(0, v));
 
   /* ── Reveals ── */
@@ -33,10 +34,6 @@
   // 1 once it has risen to 35% from the top.
   const tracked = [...document.querySelectorAll('.preview-composition, .ecosystem-panel .browser-frame, .audex-display')];
   const visible = new Set();
-  const marquee = document.querySelector('.marquee-inner');
-  const marqueeAnim = marquee && marquee.getAnimations ? marquee.getAnimations()[0] : null;
-  let lastY = window.scrollY;
-  let velocity = 0;
   let ticking = false;
 
   function measure() {
@@ -56,16 +53,6 @@
   function frame() {
     ticking = false;
     measure();
-    // Marquee: scrolling speeds it up and scrolling up reverses it; it eases back.
-    if (marqueeAnim) {
-      const y = window.scrollY;
-      velocity = velocity * 0.85 + (y - lastY) * 0.15;
-      lastY = y;
-      const rate = 1 + Math.max(-5, Math.min(5, velocity * 0.12));
-      marqueeAnim.playbackRate = Math.abs(rate) < 0.25 ? (velocity < 0 ? -0.25 : 0.25) : rate;
-      if (Math.abs(velocity) > 0.05) request();
-      else marqueeAnim.playbackRate = 1;
-    }
   }
   function request() {
     if (ticking) return;
@@ -85,27 +72,6 @@
   }
   window.addEventListener('scroll', request, { passive: true });
   window.addEventListener('resize', request);
-
-  /* ── Service card tilt ── */
-  if (finePointer.matches) {
-    document.querySelectorAll('.service-card').forEach((card) => {
-      card.addEventListener('pointermove', (event) => {
-        const r = card.getBoundingClientRect();
-        const x = (event.clientX - r.left) / r.width;
-        const y = (event.clientY - r.top) / r.height;
-        card.style.setProperty('--ry', `${(x - 0.5) * 12}deg`);
-        card.style.setProperty('--rx', `${(0.5 - y) * 10}deg`);
-        card.style.setProperty('--gx', `${x * 100}%`);
-        card.style.setProperty('--gy', `${y * 100}%`);
-        card.classList.add('is-tilting');
-      });
-      card.addEventListener('pointerleave', () => {
-        card.classList.remove('is-tilting');
-        card.style.removeProperty('--rx');
-        card.style.removeProperty('--ry');
-      });
-    });
-  }
 
   /* ── Stat count-up ── */
   const stats = [...document.querySelectorAll('.hero-stats .stat-num')]

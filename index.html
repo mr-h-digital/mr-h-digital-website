@@ -66,9 +66,22 @@
   <a href="#contact" class="mob-cta" onclick="toggleMenu()">Let's Talk →</a>
 </div>
 
+<!-- 3D LOGO JOURNEY: one fixed canvas behind the content; the logo moves between
+     the [data-journey-pose] spots below and docks into the rail in between. -->
+<canvas id="journey-canvas" class="journey-canvas" aria-hidden="true"></canvas>
+<nav class="journey-rail" aria-label="Sections on this page">
+  <span class="journey-rail-track" aria-hidden="true"><span class="journey-rail-fill"></span></span>
+  <a href="#portfolio" data-rail="portfolio"><span>Work</span></a>
+  <a href="#services" data-rail="services"><span>Services</span></a>
+  <a href="#about" data-rail="about"><span>About</span></a>
+  <a href="#pricing" data-rail="pricing"><span>Pricing</span></a>
+  <a href="#contact" data-rail="contact"><span>Contact</span></a>
+  <span class="journey-rail-marker" aria-hidden="true"></span>
+</nav>
+
 <!-- HERO -->
 <section class="hero">
-  <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
+  <div class="journey-spot journey-spot-hero" data-journey-pose="hero" aria-hidden="true"></div>
   <div class="hero-overlay" aria-hidden="true"></div>
   <div class="hero-grid-bg"></div>
   <div class="hero-glow"></div>
@@ -109,7 +122,7 @@
     </div>
   </div>
   <div class="hero-motion-controls">
-    <button type="button" id="hero-motion-toggle" aria-controls="hero-canvas" hidden>Play 3D animation</button>
+    <button type="button" id="hero-motion-toggle" aria-controls="journey-canvas" hidden>Play 3D animation</button>
     <p id="hero-motion-status" role="status"></p>
   </div>
 </section>
@@ -172,6 +185,7 @@
   <div class="sec-eyebrow fade-up">// What We Do</div>
   <h2 class="sec-title fade-up">Built for the<br>real world.</h2>
   <p class="sec-desc fade-up">From a simple business website to a full-scale mobile app — we build what your business actually needs, at a price that makes sense.</p>
+  <div class="journey-spot journey-spot-side" data-journey-pose="split" aria-hidden="true"></div>
   <div class="services-grid fade-up">
     <div class="service-card">
       <div class="service-num">01</div>
@@ -234,7 +248,7 @@
 <section class="section" id="about">
   <div class="about-inner">
     <div class="about-visual fade-up">
-      <div class="about-img-wrap">
+      <div class="about-img-wrap" data-journey-pose="frame">
         <img src="images/lee-hildebrandt.webp" width="600" height="600" loading="lazy" decoding="async" alt="Lee Hildebrandt - Cape Town full stack software engineer and founder of Mr. H Digital" style="width:100%;height:100%;object-fit:cover;object-position:center top;" />
       </div>
       <div class="about-badge">
@@ -265,6 +279,7 @@
   <div class="sec-eyebrow fade-up">// Transparent Pricing</div>
   <h2 class="sec-title fade-up">Honest rates for<br>honest work.</h2>
   <p class="sec-desc fade-up">No hidden fees. No surprises. Just clear pricing designed to work for local South African businesses.</p>
+  <div class="journey-spot journey-spot-side" data-journey-pose="ring" aria-hidden="true"></div>
   <div class="pricing-grid fade-up">
     <div class="price-card">
       <div class="price-tier">Starter</div>
@@ -348,6 +363,7 @@
           </div>
         </a>
       </div>
+      <div class="journey-spot journey-spot-contact" data-journey-pose="face" aria-hidden="true"></div>
     </div>
     <div class="fade-up">
       <form class="contact-form" onsubmit="handleSubmit(event)">
@@ -399,6 +415,7 @@
   </div>
 </footer>
 
+<script src="js/journey-layout.js"></script>
 <script src="js/script.js"></script>
 <script src="js/motion.js" defer></script>
 <!-- LocalBusiness Structured Data -->
